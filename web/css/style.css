@@ -1,0 +1,20 @@
+/* Hoja de estilo CSS1 (1996). Solo propiedades de CSS nivel 1. */
+BODY {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10pt;
+  color: #000000;
+  background-color: #FFFFFF;
+  margin-left: 10px;
+  margin-right: 10px;
+}
+H1 { font-family: "Times New Roman", Times, serif; font-size: 24pt; color: #000080; }
+H2 { font-family: "Times New Roman", Times, serif; font-size: 18pt; color: #000080;
+     border-bottom: thin solid #000080; }
+H3 { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; }
+TD, TH, P, LI, INPUT, SELECT { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; }
+TH { font-weight: bold; }
+A:link { color: #0000FF; }
+A:visited { color: #800080; }
+A:active { color: #FF0000; }
+TT { font-family: "Courier New", Courier, monospace; }
+FORM.inline { display: inline; }

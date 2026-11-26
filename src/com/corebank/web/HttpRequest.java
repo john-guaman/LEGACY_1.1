@@ -2,18 +2,18 @@ package com.corebank.web;
 
 import java.util.Hashtable;
 
-/** Peticion HTTP ya leida. */
+/** Peticion HTTP ya leida; los parametros combinan query string y cuerpo de formulario. */
 public class HttpRequest {
     private final String method;
     private final String path;
     private final Hashtable headers;
-    private final String body;
+    private final Hashtable params;
 
-    public HttpRequest(String method, String path, Hashtable headers, String body) {
+    public HttpRequest(String method, String path, Hashtable headers, Hashtable params) {
         this.method = method;
         this.path = path;
         this.headers = headers;
-        this.body = body;
+        this.params = params;
     }
 
     public String getMethod() {
@@ -30,7 +30,26 @@ public class HttpRequest {
         return (String) headers.get(lowerCaseName);
     }
 
-    public String getBody() {
-        return body;
+    /** Parametro del formulario o de la URL, sin espacios en los extremos; "" si falta. */
+    public String param(String name) {
+        String v = (String) params.get(name);
+        return (v == null) ? "" : v.trim();
+    }
+
+    /** Valor de una cookie o null. */
+    public String cookie(String name) {
+        String all = getHeader("cookie");
+        if (all == null) {
+            return null;
+        }
+        java.util.StringTokenizer st = new java.util.StringTokenizer(all, ";");
+        while (st.hasMoreTokens()) {
+            String pair = st.nextToken().trim();
+            int eq = pair.indexOf('=');
+            if (eq > 0 && pair.substring(0, eq).equals(name)) {
+                return pair.substring(eq + 1);
+            }
+        }
+        return null;
     }
 }

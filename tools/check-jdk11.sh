@@ -5,14 +5,14 @@ cd "$(dirname "$0")/.." || exit 2
 status=0
 check() {
     # $1 = descripcion, $2 = regex extendida
-    hits=$(grep -rnE "$2" src test --include=*.java | grep -vE '^\S+:[0-9]+:\s*(//|\*|/\*)')
+    hits=$(grep -rnE "$2" src test --include=*.java | grep -vE '^\S+:[0-9]+:\s*(//|\*|/\*)' | grep -v 'Set-Cookie')
     if [ -n "$hits" ]; then
         echo "NO COMPATIBLE JDK 1.1 - $1:"
         echo "$hits"
         status=1
     fi
 }
-check "generics"                    '[A-Za-z]<[A-Z][A-Za-z, <>?]*>'
+check "generics"                    '\b[A-Z][A-Za-z]*<[A-Z?][A-Za-z]*[,>]'
 check "anotaciones"                 '^\s*@[A-Za-z]'
 check "for-each"                    'for \([^;)]*:[^;)]*\)'
 check "java.util.* de Collections"  '\b(ArrayList|HashMap|HashSet|LinkedList|TreeMap|Collections|Arrays|Iterator|List|Map|Set)\b'

@@ -1,6 +1,6 @@
 package com.corebank;
 
-import com.corebank.web.Api;
+import com.corebank.web.Site;
 import com.corebank.web.WebServer;
 import java.io.File;
 
@@ -30,6 +30,6 @@ public class CoreMain {
             System.exit(2);
         }
         System.out.println("Usuarios demo: admin/admin1234, cajero1/caja1234, cajero2/caja5678");
-        new WebServer(port, webRoot, new Api(core, dataFile)).serve();
+        new WebServer(port, webRoot, new Site(core, dataFile)).serve();
     }
 }

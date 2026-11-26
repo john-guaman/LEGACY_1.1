@@ -5,7 +5,8 @@ import com.corebank.cash.Till;
 import com.corebank.loan.Installment;
 import com.corebank.loan.Loan;
 import com.corebank.loan.LoanModule;
-import com.corebank.web.Json;
+import com.corebank.web.Form;
+import com.corebank.web.Html;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -143,18 +144,19 @@ public class ModulesTest {
             }
         }), "plazo fuera de rango");
 
-        // JSON
-        Hashtable h = Json.parseObject("{\"a\":\"x\\\"y\\n\",\"b\": 12.5,\"c\":true,\"d\":null}");
-        check("x\"y\n".equals(h.get("a")), "json cadena con escapes");
-        check("12.5".equals(h.get("b")), "json numero");
-        check("true".equals(h.get("c")), "json booleano");
-        check("".equals(h.get("d")), "json null");
-        check(fails(new Throwing() {
-            public void run() throws BankException {
-                Json.parseObject("{\"a\":");
-            }
-        }), "json incompleto");
-        check("\"a\\\"b\"".equals(Json.quote("a\"b")), "json quote");
+        // Formularios y HTML
+        Hashtable h = Form.parse("a=x%22y&b=hola+mundo&c=%F1&d");
+        check("x\"y".equals(h.get("a")), "form: escape %22");
+        check("hola mundo".equals(h.get("b")), "form: + es espacio");
+        check("\u00f1".equals(h.get("c")), "form: byte latin-1");
+        check("".equals(h.get("d")), "form: clave sin valor");
+        check("100%".equals(Form.decode("100%")), "form: % suelto se conserva");
+        check("&lt;b&gt; &amp; &quot;".equals(Html.esc("<b> & \"")), "html: escape");
+        check("&#8364;".equals(Html.esc("\u20ac")), "html: entidad fuera de Latin-1");
+        check("1,234,567.50".equals(Html.money("1234567.50")), "html: miles");
+        check("-12.05".equals(Html.money("-12.05")), "html: negativo corto");
+        check("-1,000.00".equals(Html.money("-1000.00")), "html: negativo con miles");
+        check("0.07".equals(Html.money("0.07")), "html: centavos");
 
         // Persistencia del sistema completo
         java.io.File f = new java.io.File("core-test.dat");

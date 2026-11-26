@@ -1,25 +1,37 @@
 # corebank-spa-jdk11
 
-Core bancario con **dos modulos de negocio** y un **SPA** (front web), todo el
-backend escrito en estilo **Java 1.1**: sin generics, Collections, for-each,
-StringBuilder ni com.sun.net.httpserver. El servidor HTTP se hizo con
-`java.net.ServerSocket` y un hilo por conexion; el JSON se lee y escribe a mano.
+Core bancario con **dos modulos de negocio** (Caja y Prestamos) y un front web
+de epoca: todo el backend en **Java 1.1** y las pantallas en **HTML 3.2 + CSS1**
+con **frames**, tablas, formularios clasicos y GIFs. Sin JavaScript, sin JSON y
+sin ninguna libreria: el servidor genera cada pagina en el servidor, como un
+CGI/servlet de 1997.
+
+## Que hay del lado del front
+
+- HTML 3.2 (maquetacion con tablas, `BGCOLOR`, `BORDER`, `CELLPADDING`, `<FONT>`),
+  mas el conjunto de marcos de HTML 4.0 (`<FRAMESET>`: banner, menu y contenido).
+- Una sola hoja CSS1 (`web/css/style.css`): tipografias y colores; la pagina
+  sigue siendo legible sin ella.
+- Formularios `POST` con `application/x-www-form-urlencoded`, patron
+  POST -> redireccion 302 -> GET con un mensaje de confirmacion.
+- Sesion por cookie (`sid`); sin scripts, sin AJAX, sin fuentes web.
+- Una imagen GIF de 48x48 en paleta reducida (`web/images/logo.gif`).
+- Salida codificada en ISO-8859-1 con entidades (`&oacute;`, `&eacute;`...).
 
 ## Arquitectura
 
-    web/                         SPA (HTML + CSS + JS vanilla, sin dependencias)
+    web/css, web/images          Hoja CSS1 y GIF
     src/com/corebank/
       Bank, Account, Entry...    Nucleo: clientes, cuentas, libro mayor de partida doble
       cash/                      Modulo CAJA: boveda, cajas de cajeros, cierre con cuadre
       loan/                      Modulo PRESTAMOS: plan frances, desembolso, cobro de cuotas
-      web/                       Servidor HTTP, API JSON, usuarios y sesiones
+      web/                       WebServer (ServerSocket), Site (paginas), Html/Tbl/Form, User
       CoreSystem, CoreMain       Composicion, persistencia y arranque
     test/                        Pruebas sin dependencias (BankTest, ModulesTest)
     tools/check-jdk11.sh         Verifica que el fuente no use nada posterior a 1.1
 
 Los modulos no tocan saldos directamente: todo pasa por `Bank.post(...)`, que
-valida que debitos == creditos antes de aplicar. Asi el libro siempre cuadra
-(`/api/gl` y el panel "Control contable" lo verifican).
+valida que debitos == creditos antes de aplicar. El libro siempre cuadra.
 
 ### Modulo Caja
 | Operacion | Debito | Credito |
@@ -37,9 +49,8 @@ Solicitud (pendiente) -> desembolso (solo ADMIN) -> cobro de cuotas.
 - Desembolso: D GL-LOANS / C cuenta del cliente
 - Cuota: D cuenta del cliente / C GL-LOANS (capital) / C GL-INTEREST-INC (interes)
 
-Cuota fija (sistema frances) calculada con `Math.pow` y redondeada al centavo;
-la ultima cuota absorbe el resto, por lo que el capital amortizado suma
-exactamente el principal.
+Cuota fija (sistema frances) con `Math.pow`, redondeada al centavo; la ultima
+cuota absorbe el resto, asi que el capital amortizado suma el principal.
 
 ## Uso
 
@@ -65,27 +76,24 @@ Con un JDK 1.1 real (sin `@archivo`):
 | cajero1 | caja1234 | Cajero |
 | cajero2 | caja5678 | Cajero |
 
-## API (JSON; cabecera `X-Token` tras `POST /api/login`)
+## Rutas
 
-    POST /api/login                       {user, pin}
-    GET  /api/me | /api/dashboard
-    GET|POST /api/customers               GET /api/customers/{id}
-    POST /api/accounts                    {customerId, type, overdraft}
-    GET  /api/accounts/{no}               POST /api/accounts/{no}/freeze|unfreeze|close
-    POST /api/transfers                   {from, to, amount, reference?, description?}
-    GET  /api/cash/vault                  POST /api/cash/vault/fund      (admin)
-    GET|POST /api/cash/tills              POST /api/cash/tills/{id}/deposit|withdraw|close
-    GET|POST /api/loans                   GET /api/loans/{id}
-    POST /api/loans/{id}/disburse (admin) POST /api/loans/{id}/pay
-    GET  /api/gl                          (admin)
-
-Los montos viajan como texto decimal ("1250.75") y se manejan en centavos
-(`long`) en el servidor.
+    GET  /login  POST /login   GET /logout
+    GET  /app (marcos)  /frame/top  /frame/nav  /home
+    GET  /customers[?q=]  /customers/new  /customer?id=
+    GET  /account/new?customer=  /account?no=  /transfer?from=
+    POST /customers/new  /account/new  /account/action  /transfer
+    GET  /cash  /cash/fund  /cash/op?till=&kind=  /cash/close?till=
+    POST /cash/open  /cash/fund  /cash/op  /cash/close
+    GET  /loans  /loan?id=  /loan/new?customer=
+    POST /loan/new  /loan/disburse (admin)  /loan/pay
+    GET  /gl (admin)
 
 ## Limitaciones (es un nucleo didactico)
 
 - Credenciales fijas en codigo y sesiones en memoria; sin HTTPS ni limite de
   intentos. No exponer a internet.
-- Un solo proceso: un candado global serializa las llamadas a la API.
+- Un solo proceso: un candado global serializa las peticiones.
 - Persistencia por serializacion Java: cambiar las clases invalida `core.dat`.
+- Los navegadores modernos aun muestran frames, pero ya no los recomiendan.
 - Sin multimoneda, mora, conciliacion ni auditoria de usuarios.
